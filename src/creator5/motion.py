@@ -75,6 +75,12 @@ class Motion:
         code = line.partition(";")[0].strip().upper()
         if not code:
             return
+        # Flash Studio emits these two non-motion settings. Match the entire
+        # command so an unknown macro or a second instruction still fails closed.
+        if re.fullmatch(r"SET_VELOCITY_LIMIT ACCEL=(?:[1-9]\d{0,3}|10000)", code) or re.fullmatch(
+            r"SET_PRESSURE_ADVANCE ADVANCE=0(?:\.\d{1,6})?", code
+        ):
+            return
         if code[0] not in "GMTN" or "\x00" in code:
             raise ValueError
         words = WORD.findall(code)

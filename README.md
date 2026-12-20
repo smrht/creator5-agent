@@ -41,6 +41,18 @@ creator5 watch --interval 10 --stall-seconds 600
 
 The Python equivalent of a status read is `from creator5 import Config, Printer` followed by `Printer(Config.load()).status()`. HTTP defaults to port 8898 and MJPEG to 8080. Override with `api_port` and `camera_port`.
 
+## Onboarding & calibration
+
+Run `creator5 onboard` after configuring the printer. The first run takes two readings ten seconds apart and asks for the first missing detail. Save each answer with `creator5 onboard --record` and run onboarding again. The local passport keeps measured settings separate for each head and spool.
+
+```sh
+creator5 onboard
+creator5 calibrate health
+creator5 advise --material PETG-CF --head 2
+```
+
+Head 2 means T1. Unknown settings name the test that can fill them. Calibration creates local STL files. You decide whether to slice and start each job. See the [nine tests and example answers](docs/calibration.md).
+
 ## Before you print
 
 Use trusted, plain Flash Studio G-code with a fresh filename. Inspect the preview, warnings, bed, tool selection and available filament. Stay with the printer for the first layers. Read the [preflight rules and limits](docs/safety.md) before sending a job.
@@ -72,7 +84,7 @@ tunnel-client doctor --profile creator5 --explain
 tunnel-client run --profile creator5
 ```
 
-By default only `status`, `files`, `snapshot` and `discover` exist. A snapshot shares a JPEG with the calling client, which may forward it to a cloud model. Treat filenames and device data as untrusted input.
+By default the agent can use `status`, `files`, `snapshot`, `discover` and the four [onboarding tools](docs/calibration.md). These can save local observations and models. Printer controls stay disabled. A snapshot shares a JPEG with the calling client, which may forward it to a cloud model. Treat filenames and device data as untrusted input.
 
 Setting `allow_agent_control` to true adds `upload`, `start`, `pause`, `resume`, `cancel` and `light`. Each requires JSON `"confirm": true`. Keep client-side human approval on for every write. A boolean alone cannot prove who approved it. Only place reviewed files in `job_dir` (default `~/.local/share/creator5/jobs`). Upload and start accept a basename there. MCP cannot override a risk.
 

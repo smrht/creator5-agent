@@ -25,6 +25,19 @@ ACTIONS = {
 }
 UNKNOWN = "Outcome unknown. Check the printer before issuing another command."
 STATUS_FIELDS = (
+    "model",
+    "firmwareVersion",
+    "nozzleCnt",
+    "nozzleModel",
+    "camera",
+    "chamberFanSpeed",
+    "coolingFanSpeed",
+    "internalFanStatus",
+    "externalFanStatus",
+    "leftTemp",
+    "leftTargetTemp",
+    "rightTemp",
+    "rightTargetTemp",
     "status",
     "doorStatus",
     "lightStatus",

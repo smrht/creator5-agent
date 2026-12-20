@@ -95,6 +95,27 @@ def test_stdio_roundtrip(device, tmp_path):
         )
         async with stdio_client(params) as (read, write), ClientSession(read, write) as client:
             info = await client.initialize()
+            assert "onboarding_status first" in info.instructions
+            status = await client.call_tool("onboarding_status", {})
+            assert json.loads(status.content[0].text)["next"]["kind"] == "sample"
+            saved = await client.call_tool(
+                "record_observation",
+                {"observation": {"section": "hardware", "values": {"plate": "smooth"}}},
+            )
+            assert not saved.isError
+            passport = await client.call_tool("get_profile", {})
+            assert json.loads(passport.content[0].text)["hardware"]["plate"]["value"] == "smooth"
+            invalid = await client.call_tool(
+                "record_observation",
+                {
+                    "observation": {
+                        "section": "hardware",
+                        "values": {"plate": device.config.check_code},
+                    }
+                },
+            )
+            assert invalid.isError and device.config.check_code not in str(invalid)
+            assert [r[0] for r in device.calls] == ["/detail"]
             names = [t.name for t in (await client.list_tools()).tools]
             print(info.serverInfo.name, names)
             assert set(names) == set(READS)

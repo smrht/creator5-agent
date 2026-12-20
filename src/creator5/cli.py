@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from . import Config, Printer, PrinterError, discover
+from .calibration import SUITE, generate
 from .client import ACTIONS
 from .risk import check_file
 
@@ -33,6 +34,9 @@ def parser():
     for name, description in {
         "discover": "Find Creator 5 Pro printers on the LAN",
         "status": "Read printer state, temperatures and material slots",
+        "onboard": "Sample the printer and show the next question or calibration job",
+        "calibrate": "Prepare calibration STL files offline without starting a print",
+        "advise": "Look up measured settings for a loaded spool and head",
         "files": "List printer files",
         "snapshot": "Save a new private JPEG from the MJPEG stream",
         "check": "Inspect a local Flash Studio .gcode file offline",
@@ -46,6 +50,23 @@ def parser():
         "mcp": "Serve MCP on standard input and output",
     }.items():
         cmd = sub.add_parser(name, help=description, allow_abbrev=False)
+        if name == "onboard":
+            group = cmd.add_mutually_exclusive_group()
+            group.add_argument(
+                "--record", metavar="JSON", help="Save an observation, or - for stdin"
+            )
+            group.add_argument("--show", action="store_true", help="Read the local passport")
+            group.add_argument(
+                "--samples",
+                type=int,
+                choices=range(1, 7),
+                help="Read at 10 second intervals (default 2 initially, then 1)",
+            )
+        if name == "calibrate":
+            cmd.add_argument("test", choices=SUITE)
+        if name == "advise":
+            cmd.add_argument("--material", required=True)
+            cmd.add_argument("--head", type=int, choices=range(1, 5), required=True)
         if name in {"check", "upload", "start", "snapshot"}:
             cmd.add_argument("path", type=Path)
         if name in {"upload", "start"}:
@@ -77,6 +98,25 @@ def run(args, cfg):
         return discover(args.target)
     if name == "check":
         return check_file(args.path)[1]
+    if name == "calibrate":
+        return generate(cfg, args.test)
+    if name in {"onboard", "advise"}:
+        from .onboarding import onboard
+        from .passport import advice, load, record
+
+        if name == "advise":
+            return advice(load(cfg), args.head, args.material)
+        if args.show:
+            return load(cfg)
+        if args.record is not None:
+            try:
+                obs = json.loads(sys.stdin.read(16001) if args.record == "-" else args.record)
+            except ValueError:
+                raise PrinterError("Supply one JSON observation.") from None
+            return record(cfg, obs)
+        return onboard(
+            cfg, prepare=True, samples=args.samples or (2 if len(load(cfg)["telemetry"]) < 2 else 1)
+        )
     if name == "mcp":
         from .server import serve
 

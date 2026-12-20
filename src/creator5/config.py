@@ -26,6 +26,7 @@ class Config:
     webhook_url: str = ""
     ha_url: str = ""
     ha_token: str = ""
+    ha_humidity_entity: str = ""
     obico_port: int = 0
     obico_token: str = ""
 
