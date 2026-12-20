@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "creator5-agent"
+version = "0.1.0"
+description = "Stock FlashForge Creator 5 Pro LAN controls, print preflight and camera monitoring"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["mcp>=1.30,<2", "numpy>=1.26", "Pillow>=10.3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[project.scripts]
+creator5 = "creator5.cli:main"
+creator5-mcp = "creator5.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/creator5"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+extend-select = ["I", "B", "UP"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/docs", "/README.md", "/LICENSE", "/pyproject.toml"]
